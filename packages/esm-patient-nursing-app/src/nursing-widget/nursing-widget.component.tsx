@@ -23,7 +23,7 @@ import {
   userHasAccess,
 } from '@openmrs/esm-framework';
 import { CardHeader, EmptyState, ErrorState, PatientChartPagination } from '@openmrs/esm-patient-common-lib';
-import { useNursingRecords } from '../common';
+import { hasOtherSectionContent, useNursingRecords } from '../common';
 import { type NursingRecord } from '../common/types';
 import { type NursingFormSection } from '../constants';
 import { useLaunchNursingForm } from '../utils';
@@ -80,6 +80,12 @@ const NursingWidget: React.FC<NursingWidgetProps> = ({
   const canRecordNursing = userHasAccess('Task: patientChart.recordNursing', session?.user);
 
   const sectionRecords = useMemo(() => records?.filter(hasContent) ?? [], [records, hasContent]);
+  // Older records saved both cards' data in one encounter; deleting one of those removes both.
+  const sharedRecordIds = useMemo(
+    () =>
+      new Set(sectionRecords.filter((record) => hasOtherSectionContent(record, section)).map((record) => record.id)),
+    [sectionRecords, section],
+  );
 
   const tableHeaders = useMemo(
     () => [
@@ -168,7 +174,12 @@ const NursingWidget: React.FC<NursingWidgetProps> = ({
                       <TableCell key={cell.id}>{cell.value}</TableCell>
                     ))}
                     <TableCell className="cds--table-column-menu">
-                      <NursingActionMenu patientUuid={patientUuid} encounterUuid={row.id} section={section} />
+                      <NursingActionMenu
+                        patientUuid={patientUuid}
+                        encounterUuid={row.id}
+                        section={section}
+                        sharedWithOtherSection={sharedRecordIds.has(row.id)}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

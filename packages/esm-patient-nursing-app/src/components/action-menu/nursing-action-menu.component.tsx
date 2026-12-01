@@ -10,9 +10,16 @@ interface NursingActionMenuProps {
   encounterUuid: string;
   /** Edit opens only this part of the form -- the sections of the card the row is in. */
   section?: NursingFormSection;
+  /** The record also holds the other card's data, so deleting it removes that too. */
+  sharedWithOtherSection?: boolean;
 }
 
-export const NursingActionMenu: React.FC<NursingActionMenuProps> = ({ encounterUuid, patientUuid, section }) => {
+export const NursingActionMenu: React.FC<NursingActionMenuProps> = ({
+  encounterUuid,
+  patientUuid,
+  section,
+  sharedWithOtherSection = false,
+}) => {
   const { t } = useTranslation();
   const isTablet = useLayoutType() === 'tablet';
   const session = useSession();
@@ -31,8 +38,10 @@ export const NursingActionMenu: React.FC<NursingActionMenuProps> = ({ encounterU
       closeDeleteModal: () => dispose(),
       encounterUuid,
       patientUuid,
+      section,
+      sharedWithOtherSection,
     });
-  }, [encounterUuid, patientUuid]);
+  }, [encounterUuid, patientUuid, section, sharedWithOtherSection]);
 
   if (!canRecordNursing) {
     return null;
