@@ -38,6 +38,29 @@ import {
 import { translateProgramSectionText, translateProgramSectionValue } from './program-section-translation';
 import styles from './program-section-form.scss';
 
+// Every number field in these forms is non-negative, so only digits (plus one decimal point for
+// non-whole-number fields) may be typed or pasted. Firefox does not filter letters out of
+// <input type="number">, so without this they show up in the field and are silently saved as empty.
+function isAllowedNumericText(text: string, wholeNumber: boolean) {
+  return (wholeNumber ? /^[0-9]*$/ : /^[0-9]*\.?[0-9]*$/).test(text);
+}
+
+function blockNonNumericKey(event: React.KeyboardEvent<HTMLInputElement>, wholeNumber: boolean) {
+  // Let shortcuts (copy, select all) and named keys (Backspace, arrows, Tab) through.
+  if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) {
+    return;
+  }
+  if (!isAllowedNumericText(event.key, wholeNumber)) {
+    event.preventDefault();
+  }
+}
+
+function blockNonNumericPaste(event: React.ClipboardEvent<HTMLInputElement>, wholeNumber: boolean) {
+  if (!isAllowedNumericText(event.clipboardData.getData('text').trim(), wholeNumber)) {
+    event.preventDefault();
+  }
+}
+
 export interface ProgramSectionFormProps {
   section: ProgramSectionConfig;
   encounterToEdit?: ProgramSectionEncounter;
@@ -306,6 +329,8 @@ const ProgramSectionForm: React.FC<PatientWorkspace2DefinitionProps<ProgramSecti
                           const clampedValue = Math.max(0, field.wholeNumber ? Math.trunc(numericValue) : numericValue);
                           onChange(!Number.isNaN(numericValue) ? String(clampedValue) : '');
                         }}
+                        onKeyDown={(event) => blockNonNumericKey(event, !!field.wholeNumber)}
+                        onPaste={(event) => blockNonNumericPaste(event, !!field.wholeNumber)}
                       />
                     );
                   }
