@@ -10,6 +10,16 @@ export {
   useConceptAnswers,
   useOintmentAnswers,
 } from './data.resource';
-export { codedFields, formatProcedure, nursingProcedures, numericFields, withUnit } from './helpers';
+export {
+  codedFields,
+  formatProcedure,
+  hasDressingContent,
+  hasOtherSectionContent,
+  hasProceduresContent,
+  nursingProcedures,
+  numericFields,
+  procedureText,
+  withUnit,
+} from './helpers';
 export type { NursingProcedure } from './helpers';
 export type { ConceptAnswer, NursingEncounter, NursingObs, NursingRecord, ScalarNursingField } from './types';

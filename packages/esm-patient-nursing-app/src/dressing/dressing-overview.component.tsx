@@ -4,7 +4,7 @@ import { Link } from '@carbon/react';
 import { useConfig } from '@openmrs/esm-framework';
 import NursingWidget, { type NursingWidgetColumn } from '../nursing-widget/nursing-widget.component';
 import { type ConfigObject } from '../config-schema';
-import { getEcgAttachmentSrc, withUnit } from '../common';
+import { getEcgAttachmentSrc, hasDressingContent, withUnit } from '../common';
 import { type NursingRecord } from '../common/types';
 import styles from '../nursing-widget/nursing-widget.scss';
 
@@ -83,17 +83,6 @@ const DressingOverview: React.FC<DressingOverviewProps> = ({ patientUuid, pageSi
     [t, nursing.spirometryUnit, nursing.monofilamentUnit],
   );
 
-  const hasContent = useCallback(
-    (record: NursingRecord) =>
-      Boolean(record.typeOfWound) ||
-      record.ointments.length > 0 ||
-      Boolean(record.dressingGeneralNotes) ||
-      Boolean(record.ecgImage) ||
-      record.spirometry != null ||
-      record.monofilament != null,
-    [],
-  );
-
   return (
     <NursingWidget
       patientUuid={patientUuid}
@@ -101,7 +90,7 @@ const DressingOverview: React.FC<DressingOverviewProps> = ({ patientUuid, pageSi
       headerTitle={t('dressingAndOtherMeasures', 'Dressing and Other Measures')}
       displayText={t('dressingAndOtherMeasuresRecords', 'dressing and other measures records')}
       columns={columns}
-      hasContent={hasContent}
+      hasContent={hasDressingContent}
       pageSize={pageSize}
       pageUrl={pageUrl}
       urlLabel={urlLabel}

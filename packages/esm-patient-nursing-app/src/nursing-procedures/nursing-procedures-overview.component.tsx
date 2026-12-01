@@ -1,14 +1,9 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import NursingWidget, { type NursingWidgetColumn } from '../nursing-widget/nursing-widget.component';
-import { formatProcedure, nursingProcedures, type NursingProcedure } from '../common';
+import { hasProceduresContent, procedureText, type NursingProcedure } from '../common';
 import { type NursingRecord } from '../common/types';
 import styles from '../nursing-widget/nursing-widget.scss';
-
-/** The drug and quantity given for a procedure, or the older free-text answer recorded before them. */
-function procedureText(record: NursingRecord, procedure: NursingProcedure): string | undefined {
-  return formatProcedure(record[`${procedure}Drug`], record[`${procedure}Qty`], record[procedure]);
-}
 
 interface NursingProceduresOverviewProps {
   patientUuid: string;
@@ -43,11 +38,6 @@ const NursingProceduresOverview: React.FC<NursingProceduresOverviewProps> = ({
     [t],
   );
 
-  const hasContent = useCallback(
-    (record: NursingRecord) => nursingProcedures.some((procedure) => Boolean(procedureText(record, procedure))),
-    [],
-  );
-
   return (
     <NursingWidget
       patientUuid={patientUuid}
@@ -55,7 +45,7 @@ const NursingProceduresOverview: React.FC<NursingProceduresOverviewProps> = ({
       headerTitle={t('nursingProcedures', 'Nursing Procedures')}
       displayText={t('nursingProcedureRecords', 'nursing procedure records')}
       columns={columns}
-      hasContent={hasContent}
+      hasContent={hasProceduresContent}
       pageSize={pageSize}
       pageUrl={pageUrl}
       urlLabel={urlLabel}
