@@ -556,6 +556,8 @@ export const configSchema = {
             maxAge: 200,
             readOnly: false,
             optional: true,
+            // Completed weeks; the concept does not allow decimals, so the server would reject 12.5.
+            wholeNumber: true,
           },
           {
             conceptUuid: 'e0765aa2-90bb-41ea-a033-6c9ccf25ab8d',
@@ -566,6 +568,8 @@ export const configSchema = {
             maxAge: 200,
             readOnly: false,
             optional: true,
+            // Days on top of G Week; the concept does not allow decimals.
+            wholeNumber: true,
           },
           {
             conceptUuid: '649772f8-7212-409b-bf63-fc0c20ecd80e',

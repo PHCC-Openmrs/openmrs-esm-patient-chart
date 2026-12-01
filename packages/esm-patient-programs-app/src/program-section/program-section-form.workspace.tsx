@@ -243,7 +243,14 @@ const ProgramSectionForm: React.FC<PatientWorkspace2DefinitionProps<ProgramSecti
 
   return (
     <Workspace2 title={workspaceTitle} hasUnsavedChanges>
-      <Form className={styles.form} onSubmit={handleSubmit(onSubmit)}>
+      {/*
+        noValidate: the browser's own check on <input type="number"> rejects any value that is not a
+        multiple of the input's step (Carbon's NumberInput defaults to 1), so a decimal like 7.8 in FL
+        could not be saved. This form does its own validation -- required fields on submit, digits
+        and a single decimal point via the key filter, no negatives via the onChange clamp, whole
+        numbers only for wholeNumber fields -- so the browser's check only got in the way.
+      */}
+      <Form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
         <Stack className={styles.formContainer} gap={1}>
           {visibleFields.map((field) => (
             <div key={field.conceptUuid}>
