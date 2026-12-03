@@ -518,6 +518,41 @@ describe('OrderDetailsTable', () => {
     expect(screen.getByText(/drug order/i)).toBeInTheDocument();
   });
 
+  it('goes back to the first page when the order type changes', async () => {
+    // 15 test orders fill two pages; the 3 drug orders fit on one.
+    const testOrders = Array.from({ length: 15 }, (_, index) => ({
+      ...mockOrders[1],
+      uuid: `test-order-${index}`,
+      orderNumber: `ORD-TEST-${index + 1}`,
+    }));
+    const drugOrders = Array.from({ length: 3 }, (_, index) => ({
+      ...mockOrders[0],
+      uuid: `drug-order-${index}`,
+      orderNumber: `ORD-DRUG-${index + 1}`,
+    }));
+
+    mockUsePatientOrders.mockImplementation((_patientUuid, _status, orderType) => ({
+      data: (orderType === drugOrderTypeUuid ? drugOrders : testOrders) as unknown as Array<Order>,
+      error: undefined,
+      isLoading: false,
+      isValidating: false,
+      mutate: vi.fn(),
+    }));
+
+    renderOrderDetailsTable();
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('button', { name: /next page/i }));
+    expect(screen.getByText('ORD-TEST-11')).toBeInTheDocument();
+
+    const orderTypeSelector = screen.getByRole('combobox', { name: /select order type/i });
+    await user.click(orderTypeSelector);
+    await user.click(screen.getByRole('option', { name: /drug order/i }));
+
+    expect(screen.getByText('ORD-DRUG-1')).toBeInTheDocument();
+    expect(screen.getByText('ORD-DRUG-3')).toBeInTheDocument();
+  });
+
   it('shows add button when showAddButton prop is true', async () => {
     renderOrderDetailsTable();
 

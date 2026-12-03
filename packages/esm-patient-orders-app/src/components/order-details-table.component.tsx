@@ -473,8 +473,10 @@ const OrderDetailsTable: React.FC<OrderDetailsProps> = ({
   const handleDateFilterChange = useCallback(
     ([startDate, endDate]: [Date | null | undefined, Date | null | undefined]) => {
       setDateRange([startDate ?? null, endDate ?? null]);
+      // The new range can have fewer pages than the one being viewed.
+      goTo(1);
     },
-    [],
+    [goTo],
   );
 
   const isOmrsOrder = useCallback((orderItem: Order) => isValidOmrsOrderType(orderItem.type), []);
@@ -491,6 +493,8 @@ const OrderDetailsTable: React.FC<OrderDetailsProps> = ({
             onChange={(e: { selectedItem: OrderType }) => {
               const selected = e.selectedItem;
               setSelectedOrderTypeUuid(selected?.uuid ?? null);
+              // The new order type can have fewer pages than the one being viewed.
+              goTo(1);
             }}
             selectedItem={orderTypesToDisplay.find((x) => x.uuid === selectedOrderTypeUuid)}
             titleText={t('selectOrderType', 'Select order type') + ':'}
