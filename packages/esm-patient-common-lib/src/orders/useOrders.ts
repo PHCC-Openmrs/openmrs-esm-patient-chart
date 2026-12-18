@@ -18,6 +18,39 @@ export const drugCustomRepresentation =
 export const orderCustomRepresentation =
   'custom:(uuid,display,orderNumber,accessionNumber,patient,concept,action,careSetting,previousOrder,dateActivated,scheduledDate,dateStopped,autoExpireDate,encounter:(uuid,display,visit),orderer:ref,orderReason,orderReasonNonCoded,orderType,urgency,instructions,commentToFulfiller,fulfillerStatus,fulfillerComment)';
 
+/**
+ * The REST API returns a list one page at a time (webservices.rest.maxResultsDefault, 50 unless
+ * configured) and says where the rest is in a `next` link; reading only the first page silently
+ * dropped the oldest orders once a patient had more than a page of them.
+ */
+interface PatientOrderPage extends PatientOrderFetchResponse {
+  links?: Array<{ rel: string; uri: string }>;
+}
+
+/** Asked for explicitly so a long history takes few round trips; well under maxResultsAbsolute (1000). */
+const ORDERS_PAGE_SIZE = 100;
+
+/**
+ * The server writes its paging links as absolute URLs with the scheme and host it saw, which behind
+ * the gateway need not be the browser's, so keep only the part from the REST base on.
+ */
+function nextOrdersPageUrl(page: PatientOrderPage | undefined): string | null {
+  const next = page?.links?.find((link) => link.rel === 'next')?.uri;
+  const base = next?.indexOf(restBaseUrl) ?? -1;
+  return base < 0 ? null : next.substring(base);
+}
+
+async function fetchAllOrders(url: string): Promise<Array<Order>> {
+  const orders: Array<Order> = [];
+  let pageUrl = `${url}&limit=${ORDERS_PAGE_SIZE}`;
+  while (pageUrl) {
+    const { data } = await openmrsFetch<PatientOrderPage>(pageUrl);
+    orders.push(...(data?.results ?? []));
+    pageUrl = nextOrdersPageUrl(data);
+  }
+  return orders;
+}
+
 export function usePatientOrders(
   patientUuid: string,
   status?: Status,
@@ -40,9 +73,11 @@ export function usePatientOrders(
       : `${restBaseUrl}/order?patient=${patientUuid}&careSetting=${careSettingUuid}&v=${orderCustomRepresentation}&excludeDiscontinueOrders=true`;
   const ordersUrl = orderType ? `${baseOrdersUrl}&orderTypes=${orderType}` : baseOrdersUrl;
 
-  const { data, error, isLoading, isValidating } = useSWR<FetchResponse<PatientOrderFetchResponse>, Error>(
+  // The key stays the plain URL so the prefix match in mutateOrders (and useMutatePatientOrders)
+  // still refreshes it; the fetcher adds the page size and walks every page.
+  const { data, error, isLoading, isValidating } = useSWR<Array<Order>, Error>(
     patientUuid ? ordersUrl : null,
-    openmrsFetch,
+    fetchAllOrders,
   );
 
   const mutateOrders = useCallback(
@@ -56,7 +91,7 @@ export function usePatientOrders(
   );
 
   const orders = useMemo(() => {
-    const results = data?.data?.results;
+    const results = data;
     if (!results) {
       return null;
     }
